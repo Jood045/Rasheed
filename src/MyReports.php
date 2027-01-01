@@ -2,9 +2,9 @@
 session_start();
 include "db.php";
 
-if (!isset($_SESSION['userID'])) {
-  header("Location: login.php");
-  exit();
+if (!isset($_SESSION['userID']) || $_SESSION['role'] !== 'resident') {
+    header("Location: login.php?error=Access denied");
+    exit();
 }
 
 $residentID = $_SESSION['userID'];
@@ -57,6 +57,10 @@ $result = $conn->query($sql);
   <h1 class="page-title">My Reports</h1>
   <p class="page-subtitle">View and manage your submitted reports.</p>
 
+  <?php if (isset($_GET['added'])): ?>
+    <p class="edit-success-message">Report submitted successfully!</p>
+  <?php endif; ?>
+
   <!-- FILTER -->
   <div class="search-row">
 
@@ -96,8 +100,8 @@ $result = $conn->query($sql);
       </span>
     </div>
 
-    <div class="meta"><?= $row['description'] ?></div>
-    <div class="meta"><?= $row['city'] ?></div>
+    <div class="meta"><?= e($row['description']) ?></div>
+    <div class="meta"><?= e($row['city']) ?></div>
   </div>
 
   <div class="status-text <?= strtolower($row['status']) ?>">
@@ -107,7 +111,7 @@ $result = $conn->query($sql);
 </a>
 
 <?php endwhile; ?>
-<p id="noResults" style="display:none; text-align:center; margin-top:20px; color:gray;">
+<p id="noResults" style="display:<?= $result->num_rows ? 'none' : 'block' ?>; text-align:center; margin-top:20px; color:gray;">
   No reports found
 </p>
   </div>

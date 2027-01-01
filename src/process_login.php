@@ -2,28 +2,25 @@
 session_start();
 include "db.php";
 
-$phone = $_POST['phoneNumber'];
-$password = $_POST['password'];
+$phone = trim($_POST['phoneNumber'] ?? '');
+$password = $_POST['password'] ?? '';
 
-if (empty($phone) || empty($password)) {
+if ($phone === '' || $password === '') {
     header("Location: login.php?error=Please fill all fields");
     exit();
 }
 
-$sql = "SELECT * FROM user WHERE phoneNumber = '$phone'";
-$result = $conn->query($sql);
+$stmt = $conn->prepare("SELECT * FROM user WHERE phoneNumber = ?");
+$stmt->bind_param("s", $phone);
+$stmt->execute();
+$user = $stmt->get_result()->fetch_assoc();
 
-if ($result->num_rows == 0) {
-    header("Location: login.php?error=User not found");
+if (!$user || !password_verify($password, $user['password'])) {
+    header("Location: login.php?error=Invalid phone number or password");
     exit();
 }
 
-$user = $result->fetch_assoc();
-
-if (!password_verify($password, $user['password'])) {
-    header("Location: login.php?error=Wrong password");
-    exit();
-}
+session_regenerate_id(true);
 
 $_SESSION['userID'] = $user['userID'];
 $_SESSION['role'] = $user['role'];

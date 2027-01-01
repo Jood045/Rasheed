@@ -5,6 +5,11 @@ ini_set('display_errors', 1);
 session_start();
 include "db.php";
 
+if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
+    header("Location: login.php?error=Access denied");
+    exit();
+}
+
 if (!isset($_POST['reportID']) || !isset($_POST['status'])) {
     die("Missing data.");
 }
@@ -49,7 +54,13 @@ if ($oldStatus === "Deleted") {
     exit();
 }
 
-$updateSql = "UPDATE report SET status = ? WHERE reportID = ?";
+if ($oldStatus === $newStatus) {
+    header("Location: admin.php?success=Report status is unchanged");
+    exit();
+}
+
+// The condition makes sure points are awarded only once
+$updateSql = "UPDATE report SET status = ? WHERE reportID = ? AND status NOT IN ('Completed', 'Deleted')";
 $updateStmt = $conn->prepare($updateSql);
 
 if (!$updateStmt) {
@@ -59,21 +70,26 @@ if (!$updateStmt) {
 $updateStmt->bind_param("si", $newStatus, $reportID);
 $updateStmt->execute();
 
+if ($updateStmt->affected_rows !== 1) {
+    header("Location: admin.php?error=Report could not be updated");
+    exit();
+}
+
 $message = "";
 $notificationType = "";
 
 if ($newStatus === "Pending") {
-    $notificationType = "submitted";
+    $notificationType = "Pending";
     $message = "Your report has been received and is waiting for review.";
 }
 
 if ($newStatus === "In Progress") {
-    $notificationType = "in_progress";
+    $notificationType = "In Progress";
     $message = "Your " . strtolower($type) . " issue is currently being reviewed.";
 }
 
 if ($newStatus === "Completed") {
-    $notificationType = "completed";
+    $notificationType = "Completed";
     $message = "Your " . strtolower($type) . " report has been resolved. You earned 10 points.";
 
 $pointsSql = "UPDATE resident SET points = points + 10 WHERE residentID = ?";
@@ -88,7 +104,7 @@ $pointsStmt = $conn->prepare($pointsSql);
 }
 
 if ($newStatus === "Deleted") {
-    $notificationType = "deleted";
+    $notificationType = "Deleted";
     $message = "Your report has been removed. No points were awarded.";
 }
 

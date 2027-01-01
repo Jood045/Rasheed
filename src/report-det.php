@@ -13,6 +13,10 @@ if (!isset($_GET['id'])) {
 }
 
 $id = intval($_GET['id']);
+if ($_SESSION['role'] === 'admin') {
+  header("Location: report_details_admin.php?id=$id");
+  exit();
+}
 
 
 if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['delete_id'])) {
@@ -22,7 +26,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['delete_id'])) {
   $sql = "UPDATE report 
           SET status = 'Deleted' , deletedByUser = 1
           WHERE reportID = '$delete_id' 
-          AND residentID = '{$_SESSION['userID']}'";
+          AND residentID = '{$_SESSION['userID']}'
+          AND status NOT IN ('Completed', 'Deleted')";
 
   $conn->query($sql);
 
@@ -212,7 +217,7 @@ margin-top: 10px;
     <!-- DESCRIPTION -->
     <div style="margin-top:20px;">
       <p class="label">DESCRIPTION</p>
-      <p><?= $row['description'] ?></p>
+      <p><?= e($row['description']) ?></p>
     </div>
 
     <!-- LOCATION -->
@@ -222,19 +227,19 @@ margin-top: 10px;
       <table class="location-table">
         <tr>
           <td class="label">City</td>
-          <td><?= $row['city'] ?></td>
+          <td><?= e($row['city']) ?></td>
         </tr>
         <tr>
           <td class="label">Neighborhood</td>
-          <td><?= $row['neighborhood'] ?></td>
+          <td><?= e($row['neighborhood']) ?></td>
         </tr>
         <tr>
           <td class="label">Street</td>
-          <td><?= $row['street'] ?></td>
+          <td><?= e($row['street']) ?></td>
         </tr>
         <tr>
           <td class="label">Building</td>
-          <td><?= $row['building_no'] ?></td>
+          <td><?= e($row['building_no']) ?></td>
         </tr>
       </table>
     </div>
@@ -250,7 +255,11 @@ margin-top: 10px;
       <p class="label">PHOTO</p>
 
       <div class="photo-box">
-        <img src="uploads/<?= $row['image'] ?>">
+        <?php if ($row['image']): ?>
+        <img src="uploads/<?= e($row['image']) ?>" alt="Report Photo">
+        <?php else: ?>
+        <p>No photo uploaded.</p>
+        <?php endif; ?>
       </div>
     </div>
 

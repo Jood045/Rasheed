@@ -2,8 +2,8 @@
 session_start();
 include "db.php";
 
-if (!isset($_SESSION['userID'])) {
-    header("Location: login.php");
+if (!isset($_SESSION['userID']) || $_SESSION['role'] !== 'resident') {
+    header("Location: login.php?error=Access denied");
     exit();
 }
 

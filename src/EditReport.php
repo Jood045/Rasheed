@@ -1,53 +1,67 @@
 <?php
+session_start();
 include "db.php";
-if (!isset($_SESSION['userID'])) {
-  header("Location: login.php");
-  exit();
+if (!isset($_SESSION['userID']) || $_SESSION['role'] !== 'resident') {
+    header("Location: login.php?error=Access denied");
+    exit();
 }
 if (!isset($_GET['id'])) {
   die("No report selected");
 }
 
-$id = $_GET['id'];
+$id = (int) $_GET['id'];
+$residentID = $_SESSION['userID'];
+
+$stmt = $conn->prepare("SELECT * FROM report WHERE reportID = ? AND residentID = ?");
+$stmt->bind_param("ii", $id, $residentID);
+$stmt->execute();
+$row = $stmt->get_result()->fetch_assoc();
+
+if (!$row) {
+  header("Location: MyReports.php");
+  exit();
+}
+
+// Completed and deleted reports cannot be edited
+if ($row['status'] === 'Completed' || $row['status'] === 'Deleted') {
+  header("Location: report-det.php?id=$id");
+  exit();
+}
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
-  $desc = $_POST['description'];
-  $city = $_POST['city'];
-  $neighborhood = $_POST['neighborhood'];
-  $street = $_POST['street'];
-  $building = $_POST['building'];
-  $severity = $_POST['severity'];
+  $fields = [
+    'description'  => trim($_POST['description'] ?? ''),
+    'city'         => trim($_POST['city'] ?? ''),
+    'neighborhood' => trim($_POST['neighborhood'] ?? ''),
+    'street'       => trim($_POST['street'] ?? ''),
+    'building'     => trim($_POST['building'] ?? ''),
+  ];
+  $severity = $_POST['severity'] ?? '';
+  $imageName = $row['image'];
 
-  $old = $conn->query("SELECT image FROM report WHERE reportID='$id'");
-  $oldRow = $old->fetch_assoc();
-  $imageName = $oldRow['image'];
+  $error = reportError($fields, $severity);
 
-  if (isset($_FILES['photo']) && $_FILES['photo']['error'] == 0) {
-    $targetDir = "uploads/";
-    $imageName = time() . "_" . basename($_FILES["photo"]["name"]);
-    move_uploaded_file($_FILES["photo"]["tmp_name"], $targetDir . $imageName);
+  if ($error === "") {
+    $newImage = saveReportImage($_FILES['photo'] ?? null);
+    if ($newImage === false) $error = "Photo must be a PNG or JPG up to 5MB";
+    elseif ($newImage !== "") $imageName = $newImage;
   }
 
-  $sql = "UPDATE report SET
-    description='$desc',
-    city='$city',
-    neighborhood='$neighborhood',
-    street='$street',
-    building_no='$building',
-    severity='$severity',
-    image='$imageName'
-    WHERE reportID='$id'";
+  if ($error !== "") {
+    header("Location: EditReport.php?id=$id&error=" . urlencode($error));
+    exit();
+  }
 
-  $conn->query($sql);
+  $stmt = $conn->prepare("UPDATE report SET description = ?, city = ?, neighborhood = ?, street = ?,
+                          building_no = ?, severity = ?, image = ? WHERE reportID = ? AND residentID = ?");
+  $stmt->bind_param("sssssssii", $fields['description'], $fields['city'], $fields['neighborhood'],
+                    $fields['street'], $fields['building'], $severity, $imageName, $id, $residentID);
+  $stmt->execute();
 
   header("Location: report-det.php?id=$id&updated=1");
   exit();
 }
-
-$sql = "SELECT * FROM report WHERE reportID = '$id'";
-$result = $conn->query($sql);
-$row = $result->fetch_assoc();
 ?>
 
 <!DOCTYPE html>
@@ -79,7 +93,7 @@ $row = $result->fetch_assoc();
     <i class="fa-regular fa-clipboard"></i> My Reports
   </a>
 
-  <a href="rewards.php" class="nav-link">
+  <a href="Rewards.php" class="nav-link">
     <i class="fa-regular fa-star"></i> Rewards
   </a>
 
@@ -106,7 +120,7 @@ $row = $result->fetch_assoc();
     <div class="edit-report-card">
       <div class="edit-report-header">
         <div class="edit-report-icon">
-          <i class="fa-solid fa-droplet"></i>
+          <i class="fa-solid <?= $row['type'] == 'Water' ? 'fa-droplet' : 'fa-bolt' ?>"></i>
         </div>
 
         <div>
@@ -115,30 +129,34 @@ $row = $result->fetch_assoc();
         </div>
       </div>
 
+      <?php if (isset($_GET['error'])): ?>
+        <p style="color:#d33; font-weight:600;"><?= e($_GET['error']) ?></p>
+      <?php endif; ?>
+
       <form id="editReportForm" method="POST" enctype="multipart/form-data">
         <h3 class="edit-section-title">Edit Description</h3>
-        <textarea id="description" name="description"><?= $row['description'] ?></textarea>
+        <textarea id="description" name="description"><?= e($row['description']) ?></textarea>
 
         <h3 class="edit-section-title">Edit Location</h3>
         <div class="edit-location-grid">
           <div class="edit-field">
             <label for="city">City</label>
-            <input type="text" id="city" name="city" value="<?= $row['city'] ?>">
+            <input type="text" id="city" name="city" value="<?= e($row['city']) ?>">
           </div>
 
           <div class="edit-field">
             <label for="neighborhood">Neighborhood</label>
-            <input type="text" id="neighborhood" name="neighborhood" value="<?= $row['neighborhood'] ?>">
+            <input type="text" id="neighborhood" name="neighborhood" value="<?= e($row['neighborhood']) ?>">
           </div>
 
           <div class="edit-field">
             <label for="street">Street</label>
-            <input type="text" id="street" name="street" value="<?= $row['street'] ?>">
+            <input type="text" id="street" name="street" value="<?= e($row['street']) ?>">
           </div>
 
           <div class="edit-field">
             <label for="building">Building</label>
-            <input type="text" id="building" name="building" value="<?= $row['building_no'] ?>">
+            <input type="text" id="building" name="building" value="<?= e($row['building_no']) ?>">
           </div>
           <input type="hidden" name="severity" id="severityInput" value="<?= $row['severity'] ?>">
         </div>
@@ -153,7 +171,7 @@ $row = $result->fetch_assoc();
         <h3 class="edit-section-title">Update Photo</h3>
         <div class="edit-upload-box" id="uploadBox">
           <div class="edit-current-photo">
-            <img id="currentPhoto" src="uploads/<?= $row['image'] ?>" alt="Report Image">
+            <img id="currentPhoto" <?php if ($row['image']): ?>src="uploads/<?= e($row['image']) ?>" alt="Report Image"<?php else: ?>alt=""<?php endif; ?>>
           </div>
           <i class="fa-solid fa-cloud-arrow-up"></i>
           <div class="edit-upload-main" id="uploadMain">Click to upload a new image</div>

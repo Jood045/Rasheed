@@ -69,7 +69,7 @@ $name = $user['firstName'] . " " . $user['lastName'];
   <!-- Hero -->
   <section class="hero">
     <div class="container hero-content">
-      <h1>Welcome back, <?= $name ?>!</h1>
+      <h1>Welcome back, <?= e($name) ?>!</h1>
       <p>Here's an overview of your reporting activity.</p>
     </div>
     <div class="hero-curve"></div>
@@ -143,8 +143,8 @@ $name = $user['firstName'] . " " . $user['lastName'];
       </span>
     </div>
 
-    <div class="meta"><?= $row['description'] ?></div>
-    <div class="meta"><?= $row['city'] ?></div>
+    <div class="meta"><?= e($row['description']) ?></div>
+    <div class="meta"><?= e($row['city']) ?></div>
   </div>
 
   <div class="status-text <?= strtolower($row['status']) ?>">

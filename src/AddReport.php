@@ -1,52 +1,56 @@
 <?php
 session_start();
 include "db.php";
-if (!isset($_SESSION['userID'])) {
-  header("Location: login.php");
-  exit();
+if (!isset($_SESSION['userID']) || $_SESSION['role'] !== 'resident') {
+    header("Location: login.php?error=Access denied");
+    exit();
 }
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
-  $residentID = $_SESSION['userID']; 
+  $residentID = $_SESSION['userID'];
 
-  $desc = $_POST['description'];
-  $issueType = $_POST['issueType'];
-  $severity = $_POST['severity'];
-  $city = $_POST['city'];
-  $neighborhood = $_POST['neighborhood'];
-$street = $_POST['street'];
-$buildingNo = $_POST['buildingNo'];
+  $fields = [
+    'description'  => trim($_POST['description'] ?? ''),
+    'city'         => trim($_POST['city'] ?? ''),
+    'neighborhood' => trim($_POST['neighborhood'] ?? ''),
+    'street'       => trim($_POST['street'] ?? ''),
+    'building'     => trim($_POST['buildingNo'] ?? ''),
+  ];
+  $issueType = $_POST['issueType'] ?? '';
+  $severity = $_POST['severity'] ?? '';
 
-$imageName = "";
+  $error = reportError($fields, $severity);
+  if (!in_array($issueType, ["Water", "Electricity"], true)) $error = "Invalid issue type";
 
-if (isset($_FILES['photo']) && $_FILES['photo']['error'] == 0) {
+  if ($error === "") {
+    $imageName = saveReportImage($_FILES['photo'] ?? null);
+    if ($imageName === false) $error = "Photo must be a PNG or JPG up to 5MB";
+  }
 
-  $targetDir = "uploads/";
-  $imageName = time() . "_" . basename($_FILES["photo"]["name"]);
-  $targetFile = $targetDir . $imageName;
+  if ($error !== "") {
+    header("Location: AddReport.php?error=" . urlencode($error));
+    exit();
+  }
 
-  move_uploaded_file($_FILES["photo"]["tmp_name"], $targetFile);
-}
+  $stmt = $conn->prepare("INSERT INTO report (description, type, severity, city, neighborhood, street, building_no, status, image, residentID)
+                          VALUES (?, ?, ?, ?, ?, ?, ?, 'Pending', ?, ?)");
+  $stmt->bind_param("ssssssssi", $fields['description'], $issueType, $severity, $fields['city'],
+                    $fields['neighborhood'], $fields['street'], $fields['building'], $imageName, $residentID);
+  $stmt->execute();
 
-  $sql = "INSERT INTO report (description, type, severity , city, neighborhood, street, building_no, status, image, residentID)
-          VALUES ('$desc', '$issueType', '$severity', '$city', '$neighborhood', '$street', '$buildingNo', 'Pending', '$imageName', '$residentID')";
+  // Get the report ID that was just inserted
+  $reportID = $conn->insert_id;
 
-  $conn->query($sql);
+  // Create notification for submitted report
+  $message = "Your $issueType report has been submitted and is now Pending.";
+  $type = "Pending";
 
-// Get the report ID that was just inserted
-$reportID = $conn->insert_id;
+  $notif = $conn->prepare("INSERT INTO notification (message, type, reportID, residentID) VALUES (?, ?, ?, ?)");
+  $notif->bind_param("ssii", $message, $type, $reportID, $residentID);
+  $notif->execute();
 
-// Create notification for submitted report
-$message = "Your $issueType report has been submitted and is now Pending.";
-$type = "Pending";
-
-$notifSQL = "INSERT INTO notification (message, type, reportID, residentID)
-             VALUES ('$message', '$type', '$reportID', '$residentID')";
-
-$conn->query($notifSQL);
-
-  header("Location: MyReports.php");
+  header("Location: MyReports.php?added=1");
   exit();
 }
 ?>
@@ -90,6 +94,10 @@ $conn->query($notifSQL);
 
     <h1 class="page-title">Add a Report</h1>
     <p class="helper-text">Help us identify utility issues in your area.</p>
+
+    <?php if (isset($_GET['error'])): ?>
+      <p style="color:#d33; font-weight:600;"><?= e($_GET['error']) ?></p>
+    <?php endif; ?>
 
     <form class="form-card" id="reportForm" method="POST" enctype="multipart/form-data">
       <h3 class="section-title">Issue Type</h3>
