@@ -1,80 +1,62 @@
-# IT320-Rasheed-System
+# Rasheed
 
-## Overview
-Rasheed is a web-based reporting system designed to help residents report water and electricity issues in their communities. The system allows residents to submit reports, track report status, receive notifications, and view reward points and badges. It also provides an admin interface for reviewing reports and updating their status.
+Rasheed is a web system where residents report water and electricity problems in their neighborhood and follow each report until it is solved. It was built as a team project for IT320 (Practical Software Engineering) at King Saud University.
 
-## Project Objectives
-- Provide a unified platform for reporting water and electricity issues.
-- Improve transparency through report tracking.
-- Notify residents about report status updates.
-- Encourage community participation through a rewards system.
-- Support administrators in managing and processing submitted reports.
+This repository is my fork of the team's repository, with fixes and cleanup that I added afterwards.
 
-## Main Features
+## Features
 
-### Resident Features
-- Register and log in securely.
-- Submit water or electricity reports.
-- Add report details such as description, location, severity, and optional image.
-- View submitted reports.
-- Track report status.
-- Receive notifications.
-- View accumulated points and earned badges.
+**Resident**
 
-### Admin Features
-- Log in as an administrator.
-- View submitted reports.
-- Open report details.
-- Update report status.
+- Sign up and log in with a phone number
+- Submit a water or electricity report with location, severity and an optional photo
+- Search and filter reports, and edit or delete a report while it is still open
+- Get a notification when a report changes status
+- Earn 10 points for every completed report, and the Community Guardian badge at 100 points
 
-## Technologies Used
-- HTML
-- CSS
-- JavaScript
-- PHP
-- MySQL
-- phpMyAdmin
-- MAMP
-- GitHub
+**Admin**
 
-## Database
-The system uses a MySQL database named rasheed.
+- See all reports with counts by status
+- Search and filter reports
+- Open a report and change its status (Pending, In Progress, Completed, Deleted)
 
-Main tables:
-- user
-- resident
-- report
-- notification
+## My role
 
-## Project Structure
-```text
-IT320-Rasheed-System/
-│
-├── src/
-│   ├── index.php
-│   ├── login.php
-│   ├── register.php
-│   ├── process_login.php
-│   ├── process_register.php
-│   ├── logout.php
-│   ├── main.php
-│   ├── AddReport.php
-│   ├── MyReports.php
-│   ├── report-det.php
-│   ├── Rewards.php
-│   ├── Notifications.php
-│   ├── Admin.php
-│   ├── status.php
-│   ├── db.php
-│   ├── style.css
-│   ├── images/
-│   
-│
-├── docs/
-│   └── Phase4_Report.docx
-│
-├── database/
-│   └── rasheed.sql
-│
-├── AUTHORS.md
-└── README.md
+I worked on the database implementation, the admin interface, backend logic, the notification system and testing. The full team and each member's part are listed in [AUTHORS.md](AUTHORS.md).
+
+## Changes in this fork
+
+- Fixed editing a report, which sent the user back to the login page
+- Only an admin can open admin report pages or change a report status
+- Fixed report photos not showing for the admin
+- Fixed notification icons after a status change
+- Used prepared statements, escaped user text and limited uploads to PNG and JPG up to 5 MB
+- Corrected the sample accounts file
+
+## Built with
+
+PHP, MySQL, HTML, CSS and JavaScript, developed locally with MAMP and phpMyAdmin.
+
+## Run it locally
+
+1. Copy the project into your MAMP `htdocs` folder.
+2. In phpMyAdmin, create a database named `rasheed` and import `database/rasheed_project.sql`.
+3. Check the database user and password in `src/db.php` (the MAMP default is `root` / `root`).
+4. Open `src/index.php` through your local server.
+
+### Sample accounts
+
+These are test accounts for running the project locally.
+
+| Role | Phone number | Password |
+|---|---|---|
+| Admin | 0555555555 | Admin12345 |
+| Resident | 0502743878 | Jood1234 |
+
+## Project structure
+
+```
+database/   SQL file and sample accounts
+docs/       Course release report
+src/        PHP pages, style.css, images and uploads
+```
