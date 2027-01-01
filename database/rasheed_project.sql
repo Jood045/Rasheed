@@ -36,7 +36,7 @@ CREATE TABLE `notification` (
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `reportID` int(11) DEFAULT NULL,
   `residentID` int(11) DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -58,7 +58,7 @@ CREATE TABLE `report` (
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `residentID` int(11) DEFAULT NULL,
   `deletedByUser` tinyint(4) DEFAULT '0'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -69,7 +69,7 @@ CREATE TABLE `report` (
 CREATE TABLE `resident` (
   `residentID` int(11) NOT NULL,
   `points` int(11) DEFAULT '0'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 --
 -- Dumping data for table `resident`
@@ -91,7 +91,7 @@ CREATE TABLE `user` (
   `phoneNumber` varchar(15) NOT NULL,
   `password` varchar(100) NOT NULL,
   `role` enum('admin','resident') NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 --
 -- Dumping data for table `user`
