@@ -2,8 +2,6 @@
 
 Rasheed is a web system where residents report water and electricity problems in their neighborhood and follow each report until it is solved. It was built as a team project for IT320 (Practical Software Engineering) at King Saud University.
 
-This repository is my fork of the team's repository, with fixes and cleanup that I added afterwards.
-
 ## Features
 
 **Resident**
@@ -20,18 +18,17 @@ This repository is my fork of the team's repository, with fixes and cleanup that
 - Search and filter reports
 - Open a report and change its status (Pending, In Progress, Completed, Deleted)
 
-## My role
+## My contribution
 
-I worked on the database implementation, the admin interface, backend logic, the notification system and testing. The full team and each member's part are listed in [AUTHORS.md](AUTHORS.md).
+Rasheed is a collaborative project, designed and built by a team of four. My work covered:
 
-## Changes in this fork
+- Database implementation
+- Admin interface
+- Backend logic
+- Notification system
+- Testing
 
-- Fixed editing a report, which sent the user back to the login page
-- Only an admin can open admin report pages or change a report status
-- Fixed report photos not showing for the admin
-- Fixed notification icons after a status change
-- Used prepared statements, escaped user text and limited uploads to PNG and JPG up to 5 MB
-- Corrected the sample accounts file
+The full team and each member's part are listed in [AUTHORS.md](AUTHORS.md).
 
 ## Built with
 
